@@ -18,12 +18,23 @@ export class UsersService {
 
   private seedDefaultUsers(): void {
     const defaultPassword = this.hashPassword('password123');
+    const coordPass2026 = this.hashPassword('coordinador2026');
     const adminPass2026 = this.hashPassword('admin2026');
     const pastosPass = this.hashPassword('pastos2026');
     const wayuuPass = this.hashPassword('wayuu2026');
     const now = new Date().toISOString();
 
     this.users = [
+      {
+        id: 'usr-1795213309999-828',
+        email: 'coordinadorequipos@misincol.org',
+        fullName: 'Hugo Solorza',
+        passwordHash: coordPass2026,
+        role: UserRole.ROLE_NACIONAL,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'SYSTEM',
+      },
       {
         id: 'usr-admin-1',
         email: 'director@misincol.org',
