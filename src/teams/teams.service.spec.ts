@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { TeamsService } from './teams.service';
 import { UsersService } from '../users/users.service';
+import { FIXTURE_TEAMS_DATA } from './helpers/initial-teams.data';
 
 describe('TeamsService (Unit & State Tests)', () => {
   let service: TeamsService;
@@ -10,6 +11,7 @@ describe('TeamsService (Unit & State Tests)', () => {
   beforeEach(() => {
     usersService = new UsersService();
     service = new TeamsService(undefined, usersService);
+    service.seedFixturesForTesting(FIXTURE_TEAMS_DATA);
   });
 
   it('debe listar los 6 equipos con el porcentaje de presupuesto calculado', () => {
@@ -65,7 +67,7 @@ describe('TeamsService (Unit & State Tests)', () => {
     }).toThrow(BadRequestException);
   });
 
-  it('debe restablecer la base de datos a las semillas oficiales limpias', async () => {
+  it('debe restablecer la base de datos a un estado limpio sin registros genericos', async () => {
     service.create({
       name: 'Equipo Temporal',
       location: 'Ubicación Temp',
@@ -77,7 +79,7 @@ describe('TeamsService (Unit & State Tests)', () => {
     expect(service.findAll().length).toBe(7);
 
     const clean = await service.resetCleanDatabase();
-    expect(clean.length).toBe(6);
+    expect(clean.length).toBe(0);
   });
 
   it('debe aprovisionar usuarios en UsersService al crear un equipo con integrantes con cuentas', () => {

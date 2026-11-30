@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TeamsController } from '../src/teams/teams.controller';
 import { TeamsService } from '../src/teams/teams.service';
+import { FIXTURE_TEAMS_DATA } from '../src/teams/helpers/initial-teams.data';
 
 describe('Teams & Budget API (General Integration Tests)', () => {
   let controller: TeamsController;
@@ -8,6 +9,7 @@ describe('Teams & Budget API (General Integration Tests)', () => {
 
   beforeEach(() => {
     service = new TeamsService();
+    service.seedFixturesForTesting(FIXTURE_TEAMS_DATA);
     controller = new TeamsController(service);
   });
 
@@ -44,7 +46,7 @@ describe('Teams & Budget API (General Integration Tests)', () => {
     expect(summary.budgetPercentage).toBe(37);
   });
 
-  it('POST /teams/reset-database: debe reiniciar a estado limpio verificado', async () => {
+  it('POST /teams/reset-database: debe reiniciar a estado limpio verificado sin registros genericos', async () => {
     controller.create(
       {
         name: 'Misión Experimental',
@@ -59,7 +61,6 @@ describe('Teams & Budget API (General Integration Tests)', () => {
     expect(controller.findAll().length).toBe(7);
 
     const reset = await controller.resetDatabase();
-    expect(reset.length).toBe(6);
-    expect(reset.reduce((acc, t) => acc + t.totalBudget, 0)).toBe(94610000);
+    expect(reset.length).toBe(0);
   });
 });

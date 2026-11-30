@@ -4,7 +4,7 @@ import {
   calculateNationalKPIs,
   buildTeamBudgetSummary,
 } from './team-budget.calculator';
-import { INITIAL_TEAMS_DATA } from './initial-teams.data';
+import { FIXTURE_TEAMS_DATA } from './initial-teams.data';
 
 describe('TeamBudgetCalculator (Unit Tests)', () => {
   it('debe calcular correctamente el porcentaje de ejecución entera', () => {
@@ -15,7 +15,7 @@ describe('TeamBudgetCalculator (Unit Tests)', () => {
   });
 
   it('debe consolidar exactamente los KPIs de los 6 equipos nacionales', () => {
-    const kpis = calculateNationalKPIs(INITIAL_TEAMS_DATA);
+    const kpis = calculateNationalKPIs(FIXTURE_TEAMS_DATA);
 
     expect(kpis.totalTeams).toBe(6);
     expect(kpis.totalNationalBudget).toBe(94610000);
@@ -25,7 +25,7 @@ describe('TeamBudgetCalculator (Unit Tests)', () => {
   });
 
   it('debe construir el resumen presupuestal de Pastos fiel al Excel oficial', () => {
-    const pastos = INITIAL_TEAMS_DATA.find((t) => t.id === 'team-pastos');
+    const pastos = FIXTURE_TEAMS_DATA.find((t) => t.id === 'team-pastos');
     expect(pastos).toBeDefined();
 
     const summary = buildTeamBudgetSummary(pastos!, { total: 6, completed: 1 });

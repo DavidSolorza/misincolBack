@@ -113,6 +113,10 @@ export class TeamsService implements OnModuleInit {
     return this.findAll();
   }
 
+  seedFixturesForTesting(fixtures: Team[]): void {
+    this.teams = [...fixtures];
+  }
+
   private persist(): void {
     if (this.jsonDb) this.jsonDb.write('teams', this.teams).catch(() => {});
   }
