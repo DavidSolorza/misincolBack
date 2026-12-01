@@ -1,13 +1,17 @@
+export type ActivityStatus = 'Pendiente' | 'Iniciado' | 'En Proceso' | 'Completado';
+
 export class Activity {
   id: string;
   objectiveId: string;
   description: string;
-  status: 'Pendiente' | 'En Proceso' | 'Completado';
+  status: ActivityStatus;
   stage: string;
   essentialArea: string;
   areaLevel?: string;
   unitBudget: number;
   totalBudget: number;
+  usedBudget?: number;
+  availableBudget?: number;
   monthlyBudget?: number[];
   frequency: string;
   timesPerYear: number;

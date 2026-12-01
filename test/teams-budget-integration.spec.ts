@@ -17,6 +17,18 @@ describe('Teams & Budget API (General Integration Tests)', () => {
 
     const totalSum = teams.reduce((acc, t) => acc + t.totalBudget, 0);
     expect(totalSum).toBe(94610000);
+    // En acceso público (sin req.user) no debe exponer accessPin
+    teams.forEach((t) => expect(t.accessPin).toBeUndefined());
+  });
+
+  it('GET /teams/public: debe retornar el catálogo ligero { id, name, slug } para el Login', () => {
+    const catalog = controller.findPublic();
+    expect(catalog.length).toBe(6);
+    expect(catalog[0]).toHaveProperty('id');
+    expect(catalog[0]).toHaveProperty('name');
+    expect(catalog[0]).toHaveProperty('slug');
+    expect((catalog[0] as any).accessPin).toBeUndefined();
+    expect((catalog[0] as any).totalBudget).toBeUndefined();
   });
 
   it('GET /teams/summary/kpis: debe calcular los KPIs nacionales consolidados', () => {

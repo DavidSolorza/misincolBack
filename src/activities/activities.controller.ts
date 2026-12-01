@@ -43,6 +43,12 @@ export class ActivitiesController {
     return this.activitiesService.update(id, dto, updater, req.user?.role);
   }
 
+  @Patch(':id')
+  patch(@Param('id') id: string, @Body() dto: UpdateActivityDto, @Req() req: any): Activity {
+    const updater = req.user?.fullName || req.user?.email || 'Líder';
+    return this.activitiesService.update(id, dto, updater, req.user?.role);
+  }
+
   @Patch(':id/status')
   updateStatus(
     @Param('id') id: string,

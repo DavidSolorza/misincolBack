@@ -1,4 +1,6 @@
 // Plantilla HTML: Bienvenida y credenciales de acceso con auto-llenado para Líder de Equipo
+import { buildPlatformQuickManualHtml } from './platform-manual.partial';
+
 export interface LeaderWelcomeCredentialsEmailDto {
   leader: string;
   leaderEmail: string;
@@ -9,7 +11,7 @@ export interface LeaderWelcomeCredentialsEmailDto {
 }
 
 export function buildLeaderWelcomeCredentialsHtml(dto: LeaderWelcomeCredentialsEmailDto): string {
-  const appUrl = process.env.APP_URL || 'http://localhost:5173';
+  const appUrl = (process.env.APP_URL || 'https://misincol.vercel.app').replace(/\/+$/, '');
   const autoLoginUrl = `${appUrl}/?user=${encodeURIComponent(dto.leaderEmail)}&pin=${encodeURIComponent(dto.accessPin)}&tab=team&auto=true`;
 
   return `
@@ -30,10 +32,12 @@ export function buildLeaderWelcomeCredentialsHtml(dto: LeaderWelcomeCredentialsE
               <p style="margin: 0 0 18px 0; font-size: 13.5px; line-height: 1.5; color: #44403c;">
                 Ha sido habilitado(a) como Líder Ministerial de la <strong>${dto.teamName}</strong> (${dto.ethnicity} • ${dto.location}). A continuación encontrará sus credenciales de acceso institucional:
               </p>
-              <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 18px; margin-bottom: 24px;">
+              <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 18px; margin-bottom: 18px;">
                 <p style="margin: 0 0 10px 0; font-size: 13.5px;"><strong>📧 Usuario / Correo:</strong> <code style="background-color: #ffffff; padding: 3px 8px; border-radius: 6px; font-weight: bold; color: #8B251E;">${dto.leaderEmail}</code></p>
-                <p style="margin: 0; font-size: 13.5px;"><strong>🔑 Contraseña / PIN:</strong> <code style="background-color: #ffffff; padding: 3px 8px; border-radius: 6px; font-weight: bold; color: #8B251E;">${dto.accessPin}</code></p>
+                <p style="margin: 0 0 10px 0; font-size: 13.5px;"><strong>🔑 Contraseña / PIN:</strong> <code style="background-color: #ffffff; padding: 3px 8px; border-radius: 6px; font-weight: bold; color: #8B251E;">${dto.accessPin}</code></p>
+                <p style="margin: 0; font-size: 13.5px;"><strong>💼 Rol Asignado:</strong> <span style="font-weight: 600; color: #1c1917;">Líder de Equipo (${dto.teamName})</span></p>
               </div>
+              ${buildPlatformQuickManualHtml('LIDER')}
               <div style="text-align: center; margin: 26px 0 14px 0;">
                 <a href="${autoLoginUrl}" style="background-color: #8B251E; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 13.5px; display: inline-block; box-shadow: 0 4px 12px rgba(139,37,30,0.25);">
                   👉 Ingresar Directamente a Mi Misión Territorial

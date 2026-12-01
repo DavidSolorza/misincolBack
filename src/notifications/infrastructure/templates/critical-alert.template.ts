@@ -8,7 +8,7 @@ export function buildCriticalAlertEmailHtml(dto: CriticalAlertEmailDto): string 
     Institucional: { bg: '#eff6ff', text: '#1e40af', border: '#3b82f6' },
   };
   const style = badgeMap[dto.alertType] || badgeMap.Logística;
-  const appUrl = process.env.APP_URL || 'http://localhost:5173';
+  const appUrl = process.env.APP_URL || 'https://misincol.vercel.app/';
 
   return `
     <!DOCTYPE html>
@@ -19,7 +19,7 @@ export function buildCriticalAlertEmailHtml(dto: CriticalAlertEmailDto): string 
           <tr style="background-color: #b91c1c;">
             <td style="padding: 22px; text-align: center; color: #ffffff;">
               <h1 style="margin: 0; font-size: 19px; text-transform: uppercase; letter-spacing: 0.5px;">⚠️ Alerta Crítica Territorial</h1>
-              <p style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.9;">Misincol • Red de Supervisión y Apoyo Inmediato</p>
+              <p style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.9;">Misincol • Red de Acompañamiento Ministerial y Apoyo Inmediato</p>
             </td>
           </tr>
           <tr>
@@ -38,7 +38,7 @@ export function buildCriticalAlertEmailHtml(dto: CriticalAlertEmailDto): string 
               </div>
               <div style="text-align: center; margin: 28px 0 12px 0;">
                 <a href="${appUrl}" style="background-color: #b91c1c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block; box-shadow: 0 4px 12px rgba(185,28,28,0.25);">
-                  👉 Ver en Panel de Supervisión Misincol
+                  👉 Ver en Panel de Acompañamiento Ministerial Misincol
                 </a>
               </div>
             </td>

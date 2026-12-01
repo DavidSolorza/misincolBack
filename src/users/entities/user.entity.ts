@@ -7,6 +7,9 @@ export class User {
   passwordHash: string;
   role: UserRole;
   teamId?: string;
+  teamName?: string;
+  territory?: string;
+  phone?: string;
   createdAt: string;
   updatedAt: string;
   createdBy?: string;

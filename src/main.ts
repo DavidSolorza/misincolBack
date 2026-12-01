@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { requestLogger } from './common/middleware/request-logger.middleware';
 
 try {
   process.loadEnvFile?.('.env');
@@ -17,6 +18,8 @@ async function bootstrap() {
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
+
+  app.use(requestLogger);
 
   app.setGlobalPrefix('api');
 

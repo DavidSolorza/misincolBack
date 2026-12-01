@@ -10,7 +10,7 @@ export interface CoordinatorTeamCreatedEmailDto {
 }
 
 export function buildCoordinatorTeamCreatedHtml(dto: CoordinatorTeamCreatedEmailDto): string {
-  const appUrl = process.env.APP_URL || 'http://localhost:5173';
+  const appUrl = process.env.APP_URL || 'https://misincol.vercel.app/';
   const formattedBudget = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(dto.totalBudget || 0);
 
   return `
@@ -38,7 +38,7 @@ export function buildCoordinatorTeamCreatedHtml(dto: CoordinatorTeamCreatedEmail
               </div>
               <div style="text-align: center; margin: 24px 0 10px 0;">
                 <a href="${appUrl}" style="background-color: #1c1917; color: #ffffff; padding: 13px 26px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
-                  👉 Ir al Tablero de Supervisión Nacional
+                  👉 Ir al Tablero de Acompañamiento Ministerial Nacional
                 </a>
               </div>
             </td>

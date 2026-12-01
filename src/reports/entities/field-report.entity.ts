@@ -16,6 +16,7 @@ export class FieldReport {
   finalChurchesCount: number;
   churchGenerations: number;
   ministerialTrainingCount: number;
+  ministerialTrainingOtherAreas?: string;
   createdAt: string;
   updatedAt: string;
   createdBy?: string;

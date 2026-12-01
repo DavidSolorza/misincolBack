@@ -1,7 +1,11 @@
 import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
-import { IsStageConsistentWithArea } from '../../common/validators/is-stage-consistent.validator';
+import { ESSENTIAL_AREA_VALUES, IsStageConsistentWithArea } from '../../common/validators/is-stage-consistent.validator';
 
 export class CreateObjectiveDto {
+  @IsString()
+  @IsOptional()
+  id?: string;
+
   @IsString()
   @IsNotEmpty()
   teamId: string;
@@ -18,7 +22,7 @@ export class CreateObjectiveDto {
   @IsNotEmpty({ message: 'La descripción del objetivo es obligatoria' })
   description: string;
 
-  @IsEnum(['Investigación', 'Encarnación', 'Evangelización', 'Entrenamiento', 'Autocuidado', 'Auto-cuidado'])
+  @IsEnum(ESSENTIAL_AREA_VALUES)
   @IsNotEmpty()
   essentialArea: string;
 
@@ -58,7 +62,7 @@ export class UpdateObjectiveDto {
   @IsOptional()
   description?: string;
 
-  @IsEnum(['Investigación', 'Encarnación', 'Evangelización', 'Entrenamiento', 'Autocuidado', 'General', 'Auto-cuidado'])
+  @IsEnum(ESSENTIAL_AREA_VALUES)
   @IsOptional()
   essentialArea?: string;
 
@@ -70,6 +74,10 @@ export class UpdateObjectiveDto {
   @IsString()
   @IsOptional()
   level?: string;
+
+  @IsString()
+  @IsOptional()
+  shortTermGoal?: string;
 
   @IsString()
   @IsOptional()

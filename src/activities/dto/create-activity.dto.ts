@@ -1,7 +1,14 @@
 import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
-import { IsStageConsistentWithArea } from '../../common/validators/is-stage-consistent.validator';
+import { ESSENTIAL_AREA_VALUES, IsStageConsistentWithArea } from '../../common/validators/is-stage-consistent.validator';
+import { ActivityStatus } from '../entities/activity.entity';
+
+export const ACTIVITY_STATUS_VALUES: ActivityStatus[] = ['Pendiente', 'Iniciado', 'En Proceso', 'Completado'];
 
 export class CreateActivityDto {
+  @IsString()
+  @IsOptional()
+  id?: string;
+
   @IsString()
   @IsNotEmpty()
   objectiveId: string;
@@ -10,11 +17,11 @@ export class CreateActivityDto {
   @IsNotEmpty({ message: 'La descripción de la actividad es obligatoria' })
   description: string;
 
-  @IsEnum(['Pendiente', 'En Proceso', 'Completado'])
+  @IsEnum(ACTIVITY_STATUS_VALUES)
   @IsOptional()
-  status?: 'Pendiente' | 'En Proceso' | 'Completado';
+  status?: ActivityStatus;
 
-  @IsEnum(['Investigación', 'Encarnación', 'Evangelización', 'Entrenamiento', 'Autocuidado', 'Auto-cuidado'])
+  @IsEnum(ESSENTIAL_AREA_VALUES)
   @IsNotEmpty()
   essentialArea: string;
 
@@ -29,11 +36,23 @@ export class CreateActivityDto {
 
   @IsNumber()
   @Min(0)
-  unitBudget: number;
+  @IsOptional()
+  unitBudget?: number;
 
   @IsNumber()
-  @Min(1)
-  timesPerYear: number;
+  @Min(0)
+  @IsOptional()
+  timesPerYear?: number;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  usedBudget?: number;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  executedBudget?: number;
 
   @IsArray()
   @IsOptional()
@@ -75,11 +94,11 @@ export class UpdateActivityDto {
   @IsOptional()
   description?: string;
 
-  @IsEnum(['Pendiente', 'En Proceso', 'Completado'])
+  @IsEnum(ACTIVITY_STATUS_VALUES)
   @IsOptional()
-  status?: 'Pendiente' | 'En Proceso' | 'Completado';
+  status?: ActivityStatus;
 
-  @IsEnum(['Investigación', 'Encarnación', 'Evangelización', 'Entrenamiento', 'Autocuidado', 'General', 'Auto-cuidado'])
+  @IsEnum(ESSENTIAL_AREA_VALUES)
   @IsOptional()
   essentialArea?: string;
 
@@ -98,9 +117,19 @@ export class UpdateActivityDto {
   unitBudget?: number;
 
   @IsNumber()
-  @Min(1)
+  @Min(0)
   @IsOptional()
   timesPerYear?: number;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  usedBudget?: number;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  executedBudget?: number;
 
   @IsArray()
   @IsOptional()

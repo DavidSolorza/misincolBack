@@ -12,27 +12,45 @@ import { buildTeamDeletedHtml } from '../infrastructure/templates/team-deleted.t
 @Injectable()
 export class NotificationDispatcherService {
   private readonly logger = new Logger(NotificationDispatcherService.name);
+  private readonly recentEvents = new Map<string, number>();
 
   constructor(
     private readonly storage: NotificationStorageService,
     @Optional() private readonly mailTransport?: MailTransportService,
   ) {}
 
+  private getAdminEmail(): string {
+    const admin = process.env.ADMIN_EMAIL?.trim();
+    if (admin && admin.includes('@')) return admin;
+    const mailUser = process.env.MAIL_USER?.trim();
+    return mailUser && mailUser.includes('@') ? mailUser : 'director@misincol.org';
+  }
+
+  private isDuplicateEvent(key: string, ttlMs = 15000): boolean {
+    const now = Date.now();
+    const prev = this.recentEvents.get(key);
+    if (prev && now - prev < ttlMs) return true;
+    this.recentEvents.set(key, now);
+    return false;
+  }
+
   async dispatch(dto: EmitNotificationDto): Promise<InAppNotification> {
+    const rawTarget = dto.targetUserEmail?.trim().toLowerCase();
+    const validEmail = rawTarget && rawTarget.includes('@') ? rawTarget : undefined;
+    const metadata = { ...(dto.metadata || {}), ...(rawTarget && !validEmail ? { responsibleName: dto.targetUserEmail } : {}) };
     const notification: InAppNotification = {
       id: randomUUID(), category: dto.category, severity: dto.severity || 'INFO',
-      title: dto.title, message: dto.message, targetUserEmail: dto.targetUserEmail?.toLowerCase(),
+      title: dto.title, message: dto.message, targetUserEmail: validEmail,
       targetRole: dto.targetRole, teamId: dto.teamId, teamName: dto.teamName,
-      isRead: false, metadata: dto.metadata || {}, createdAt: new Date().toISOString(),
+      isRead: false, metadata, createdAt: new Date().toISOString(),
     };
     await this.storage.append(notification);
     this.logger.log(`[NOTIFICACIÓN EMITIDA] [${notification.category}] ${notification.title}`);
 
-    const targetEmail = notification.targetUserEmail || (
-      (dto.category === 'SECURITY' || dto.severity === 'CRITICAL' || dto.sendEmail) ? (process.env.MAIL_USER || 'director@misincol.org') : undefined
-    );
-    if ((dto.sendEmail || dto.category === 'SECURITY' || dto.severity === 'CRITICAL') && targetEmail && this.mailTransport?.isConfigured()) {
-      this.mailTransport.send({
+    const shouldEmail = Boolean(dto.sendEmail || dto.category === 'SECURITY' || dto.severity === 'CRITICAL');
+    const targetEmail = validEmail || (shouldEmail ? this.getAdminEmail() : undefined);
+    if (shouldEmail && targetEmail && this.mailTransport) {
+      await this.mailTransport.send({
         to: targetEmail, subject: `Misincol PDM [${notification.category}] - ${notification.title}`,
         html: buildNotificationAlertEmailHtml(notification),
       }).catch((e) => this.logger.warn(`Error enviando correo: ${e.message}`));
@@ -40,61 +58,83 @@ export class NotificationDispatcherService {
     return notification;
   }
 
+  async notifyUserCreated(p: {
+    fullName: string; email: string; password: string; roleName: string; teamName?: string; ethnicity?: string; location?: string;
+  }): Promise<InAppNotification | null> {
+    const cleanEmail = p.email?.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@') || this.isDuplicateEvent(`welcome-user:${cleanEmail}`)) return null;
+    const notif = await this.dispatch({
+      category: 'SYSTEM', severity: 'INFO', title: `Usuario Creado: ${p.fullName}`,
+      message: `Se creó la cuenta de ${p.fullName} (${p.roleName}) y se enviaron sus credenciales y guía de uso a ${cleanEmail}.`,
+      targetUserEmail: cleanEmail, teamName: p.teamName, sendEmail: false,
+    });
+    if (this.mailTransport) {
+      await this.mailTransport.send({
+        to: cleanEmail, subject: `Bienvenido(a) a Misincol - Credenciales y Guía de Uso (${p.roleName})`,
+        html: buildMemberWelcomeCredentialsHtml({
+          memberName: p.fullName, memberEmail: cleanEmail, memberRole: p.roleName,
+          teamName: p.teamName || 'Plataforma Nacional Misincol', ethnicity: p.ethnicity || 'Institucional',
+          location: p.location || 'Colombia', accessPin: p.password,
+        }),
+      }).catch((e) => this.logger.warn(`Error enviando bienvenida a ${cleanEmail}: ${e.message}`));
+    }
+    return notif;
+  }
+
   async notifyTeamCreated(p: {
     teamName: string; ethnicity: string; location: string; leader: string;
     leaderEmail: string; accessPin: string; totalBudget: number;
     membersWithAccounts?: Array<{ fullName: string; email: string; roleInTeam?: string }>;
-  }): Promise<void> {
-    const adminEmail = process.env.MAIL_USER || 'director@misincol.org';
-    if (this.mailTransport?.isConfigured()) {
-      this.mailTransport.send({
-        to: adminEmail, subject: `Misincol - Alta y Despliegue de Misión: ${p.teamName}`,
+  }): Promise<InAppNotification | null> {
+    if (this.isDuplicateEvent(`team-created:${p.teamName?.toLowerCase().trim()}`)) return null;
+    const notif = await this.dispatch({
+      category: 'SYSTEM', severity: 'INFO', title: `Despliegue Territorial: ${p.teamName}`,
+      message: `Nueva misión ${p.teamName} creada bajo el liderazgo de ${p.leader}. Credenciales y manual enviados.`,
+      teamName: p.teamName, sendEmail: false,
+    });
+    if (this.mailTransport) {
+      await this.mailTransport.send({
+        to: this.getAdminEmail(), subject: `Misincol - Alta y Despliegue de Misión: ${p.teamName}`,
         html: buildCoordinatorTeamCreatedHtml(p),
       }).catch((e) => this.logger.warn(`Error enviando correo a coordinador: ${e.message}`));
 
-      if (p.leaderEmail) {
-        this.mailTransport.send({
-          to: p.leaderEmail, subject: `Bienvenido a Misincol - Credenciales de Acceso: ${p.teamName}`,
+      const lEmail = p.leaderEmail?.trim().toLowerCase();
+      if (lEmail && lEmail.includes('@') && !this.isDuplicateEvent(`welcome-user:${lEmail}`)) {
+        await this.mailTransport.send({
+          to: lEmail, subject: `Bienvenido a Misincol - Credenciales y Guía de Uso: ${p.teamName}`,
           html: buildLeaderWelcomeCredentialsHtml(p),
         }).catch((e) => this.logger.warn(`Error enviando correo a líder: ${e.message}`));
       }
-
-      if (p.membersWithAccounts && p.membersWithAccounts.length > 0) {
-        for (const m of p.membersWithAccounts) {
-          const mEmail = m.email?.trim().toLowerCase();
-          if (mEmail && mEmail !== p.leaderEmail?.trim().toLowerCase()) {
-            this.mailTransport.send({
-              to: mEmail, subject: `Bienvenido(a) a Misincol - Credenciales de Integrante: ${p.teamName}`,
-              html: buildMemberWelcomeCredentialsHtml({
-                memberName: m.fullName, memberEmail: mEmail, memberRole: m.roleInTeam,
-                teamName: p.teamName, ethnicity: p.ethnicity, location: p.location, accessPin: p.accessPin,
-              }),
-            }).catch((e) => this.logger.warn(`Error enviando correo a integrante ${mEmail}: ${e.message}`));
-          }
+      for (const m of p.membersWithAccounts || []) {
+        const mEmail = m.email?.trim().toLowerCase();
+        if (mEmail && mEmail.includes('@') && mEmail !== lEmail && !this.isDuplicateEvent(`welcome-user:${mEmail}`)) {
+          await this.mailTransport.send({
+            to: mEmail, subject: `Bienvenido(a) a Misincol - Credenciales y Guía de Uso: ${p.teamName}`,
+            html: buildMemberWelcomeCredentialsHtml({
+              memberName: m.fullName, memberEmail: mEmail, memberRole: m.roleInTeam,
+              teamName: p.teamName, ethnicity: p.ethnicity, location: p.location, accessPin: p.accessPin,
+            }),
+          }).catch((e) => this.logger.warn(`Error enviando correo a integrante ${mEmail}: ${e.message}`));
         }
       }
     }
-    await this.dispatch({
-      category: 'SYSTEM', severity: 'INFO', title: `Despliegue Territorial: ${p.teamName}`,
-      message: `Nueva misión ${p.teamName} creada bajo el liderazgo de ${p.leader}. Credenciales enviadas.`,
-      teamName: p.teamName, sendEmail: false,
-    });
+    return notif;
   }
 
-  async notifyTeamDeleted(p: { teamName: string; leaderName: string; deletedBy: string }): Promise<void> {
-    const adminEmail = process.env.MAIL_USER || 'director@misincol.org';
-    const deletedAt = new Date().toLocaleString('es-CO');
-    if (this.mailTransport?.isConfigured()) {
-      this.mailTransport.send({
-        to: adminEmail, subject: `Misincol - Notificación de Baja Territorial: ${p.teamName}`,
-        html: buildTeamDeletedHtml({ ...p, deletedAt }),
-      }).catch((e) => this.logger.warn(`Error enviando correo de baja: ${e.message}`));
-    }
-    await this.dispatch({
+  async notifyTeamDeleted(p: { teamName: string; leaderName: string; deletedBy: string }): Promise<InAppNotification | null> {
+    if (this.isDuplicateEvent(`team-deleted:${p.teamName?.toLowerCase().trim()}`)) return null;
+    const notif = await this.dispatch({
       category: 'SECURITY', severity: 'WARNING', title: `Misión Eliminada: ${p.teamName}`,
       message: `La misión ${p.teamName} ha sido dada de baja del sistema por ${p.deletedBy}.`,
       teamName: p.teamName, sendEmail: false,
     });
+    if (this.mailTransport) {
+      await this.mailTransport.send({
+        to: this.getAdminEmail(), subject: `Misincol - Notificación de Baja Territorial: ${p.teamName}`,
+        html: buildTeamDeletedHtml({ ...p, deletedAt: new Date().toLocaleString('es-CO') }),
+      }).catch((e) => this.logger.warn(`Error enviando correo de baja: ${e.message}`));
+    }
+    return notif;
   }
 
   async notifyRoleChange(p: { fullName: string; email: string; newRoleName: string; teamName?: string; performedBy?: string }): Promise<InAppNotification> {

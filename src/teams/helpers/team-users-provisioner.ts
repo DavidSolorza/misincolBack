@@ -21,7 +21,7 @@ export class TeamUsersProvisioner {
           password: teamPassword,
           role: UserRole.ROLE_LIDER,
           teamId: team.id,
-        });
+        }, 'ROLE_NACIONAL', true);
       }
     }
 
@@ -37,7 +37,7 @@ export class TeamUsersProvisioner {
             password: teamPassword,
             role: UserRole.ROLE_USUARIO,
             teamId: team.id,
-          });
+          }, 'ROLE_NACIONAL', true);
         }
 
         teamMembers.push({

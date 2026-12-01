@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { JsonDbService } from '../common/db/json-db.service';
 import { AuditLog } from './entities/audit-log.entity';
 import { QueryAuditDto } from './dto/query-audit.dto';
 
 @Injectable()
-export class AuditService {
+export class AuditService implements OnModuleInit {
   private logs: AuditLog[] = [
     {
       id: 'aud-seed-1',
@@ -74,13 +75,22 @@ export class AuditService {
     },
   ];
 
+  constructor(@Optional() private readonly jsonDb?: JsonDbService) {}
+
+  async onModuleInit(): Promise<void> {
+    if (this.jsonDb) {
+      const stored = await this.jsonDb.read<AuditLog>('audit', []);
+      if (Array.isArray(stored)) this.logs = [...stored];
+    }
+  }
+
   findAll(query?: QueryAuditDto): AuditLog[] {
     let result = [...this.logs];
     if (query?.teamId) result = result.filter((l) => l.teamId === query.teamId);
     if (query?.actionType) result = result.filter((l) => l.actionType === query.actionType);
     if (query?.userName) {
       const q = query.userName.toLowerCase();
-      result = result.filter((l) => l.userName.toLowerCase().includes(q) || l.teamName.toLowerCase().includes(q));
+      result = result.filter((l) => (l.userName || '').toLowerCase().includes(q) || (l.teamName || '').toLowerCase().includes(q));
     }
     return result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }
@@ -100,7 +110,7 @@ export class AuditService {
       timestamp: new Date().toISOString(),
     };
     this.logs.unshift(newLog);
+    if (this.jsonDb) this.jsonDb.write('audit', this.logs).catch(() => {});
     return newLog;
   }
 }
-

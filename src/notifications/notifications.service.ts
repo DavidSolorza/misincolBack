@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ActivitiesService } from '../activities/activities.service';
+import { ObjectivesService } from '../objectives/objectives.service';
 import { ReportsService } from '../reports/reports.service';
 import { TeamsService } from '../teams/teams.service';
 import { InAppNotification, EmitNotificationDto, TeamWelcomeEmailDto, CriticalAlertEmailDto } from './domain/notification.types';
@@ -21,6 +22,7 @@ export class NotificationsService implements OnModuleInit {
     private readonly storage: NotificationStorageService,
     private readonly dispatcher: NotificationDispatcherService,
     @Optional() private readonly mailTransport?: MailTransportService,
+    @Optional() private readonly objectivesService?: ObjectivesService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -36,20 +38,42 @@ export class NotificationsService implements OnModuleInit {
   async runAudit(): Promise<{ generated: number; alerts: InAppNotification[] }> {
     const alerts: InAppNotification[] = [];
     const activities = this.activitiesService.findAll();
+    const objectives = this.objectivesService?.findAll() || [];
+    const teams = this.teamsService?.findAll() || [];
+    const existingNotifs = await this.storage.getAll();
     const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
 
     for (const act of activities) {
       if (act.status !== 'Completado' && act.endDate) {
+        const alreadyToday = existingNotifs.some(
+          (n) => n.metadata?.activityId === act.id && n.createdAt?.slice(0, 10) === todayStr,
+        );
+        if (alreadyToday) continue;
+
         const end = new Date(act.endDate);
         const diffDays = Math.ceil((end.getTime() - now.getTime()) / (1000 * 3600 * 24));
         if (diffDays <= 7) {
           const isOverdue = diffDays < 0;
+          const obj = objectives.find((o) => o.id === act.objectiveId);
+          const team = obj ? teams.find((t) => t.id === obj.teamId) : undefined;
+          const memberMatch = team?.members?.find(
+            (m) => m.fullName.toLowerCase() === (act.responsible || '').toLowerCase() && m.contactInfo?.includes('@'),
+          );
+          const resolvedEmail = act.responsible?.includes('@')
+            ? act.responsible
+            : memberMatch?.contactInfo || undefined;
+
           const notif = await this.dispatcher.dispatch({
             category: 'PDM_CRITICAL',
             severity: isOverdue ? 'CRITICAL' : 'WARNING',
             title: isOverdue ? 'Actividad Vencida' : 'Actividad Próxima a Vencer',
             message: `La actividad "${act.description}" a cargo de ${act.responsible} ${isOverdue ? `venció hace ${Math.abs(diffDays)} días` : `vence en ${diffDays} días`}.`,
-            targetUserEmail: act.responsible,
+            targetUserEmail: resolvedEmail,
+            teamId: team?.id,
+            teamName: team?.name,
+            sendEmail: isOverdue,
+            metadata: { activityId: act.id, responsible: act.responsible, diffDays },
           });
           alerts.push(notif);
         }
@@ -92,12 +116,60 @@ export class NotificationsService implements OnModuleInit {
     return this.dispatcher.notifyTeamDeleted(p);
   }
 
+  async notifyRoleChange(p: { fullName: string; email: string; newRoleName: string; teamName?: string; performedBy?: string }) {
+    return this.dispatcher.notifyRoleChange(p);
+  }
+
+  async notifyNoteOrAgenda(p: { teamId: string; teamName: string; title: string; detail: string; targetEmail?: string; isImportant?: boolean }) {
+    return this.dispatcher.notifyNoteOrAgenda(p);
+  }
+
   getMailStatus() {
     return {
       configured: this.mailTransport?.isConfigured() || false,
       user: this.mailTransport?.getConfiguredUser() || null,
       mode: this.mailTransport?.isConfigured() ? 'GOOGLE_SMTP_ACTIVO' : 'SIMULACION_SEGURA',
     };
+  }
+
+  async triggerManualBackup(requestedBy: string, targetEmail?: string) {
+    const backup = await this.reportsService.triggerManualBackup(requestedBy);
+    const recipient = targetEmail || (requestedBy.includes('@') ? requestedBy : 'hudisapastos@misincol.org');
+    const summaryText = `Equipos: ${backup.counts.teams}, Usuarios: ${backup.counts.users}, Objetivos: ${backup.counts.objectives}, Actividades: ${backup.counts.activities}, Informes: ${backup.counts.reports}.`;
+
+    await this.dispatcher.dispatch({
+      category: 'SYSTEM',
+      severity: 'INFO',
+      title: 'Respaldo Manual Generado',
+      message: `Respaldo completo ejecutado por ${requestedBy} (${backup.filename}). ${summaryText}`,
+      targetUserEmail: recipient,
+      sendEmail: false,
+      metadata: { filename: backup.filename, counts: backup.counts },
+    });
+
+    let emailSent = false;
+    if (this.mailTransport && recipient.includes('@')) {
+      const html = `
+        <div style="font-family: Arial, sans-serif; padding: 20px; color: #1c1917;">
+          <h2>Respaldo Manual de Base de Datos - Misincol PDM</h2>
+          <p>Se ha generado un respaldo manual bajo demanda.</p>
+          <ul>
+            <li><strong>Solicitado por:</strong> ${requestedBy}</li>
+            <li><strong>Fecha:</strong> ${backup.generatedAt}</li>
+            <li><strong>Archivo:</strong> ${backup.filename}</li>
+            <li><strong>Resumen:</strong> ${summaryText}</li>
+          </ul>
+        </div>
+      `;
+      const res = await this.mailTransport.send({
+        to: recipient,
+        subject: `Misincol PDM - Respaldo Manual (${backup.generatedAt.slice(0, 10)})`,
+        html,
+      });
+      emailSent = Boolean(res?.success);
+    }
+
+    return { ...backup, emailSent, notifiedTo: recipient };
   }
 
   async sendTestEmail(to: string) {

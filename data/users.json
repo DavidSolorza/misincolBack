@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "usr-1795213309999-828",
+    "email": "coordinadorequipos@misincol.org",
+    "fullName": "Hugo Solorza",
+    "passwordHash": "680a05b45a86a07131d7f2ec6ddf3f37b8be7d74a003aea29be2e075b6947be9",
+    "role": "ROLE_NACIONAL",
+    "teamId": "team-pastos",
+    "phone": "+57 315 889 4521",
+    "territory": "Sede Central Bogotá • Nacional",
+    "createdAt": "2026-11-30T00:20:39.000Z",
+    "updatedAt": "2026-11-30T00:20:39.000Z",
+    "createdBy": "SYSTEM"
+  },
+  {
+    "id": "d9960701-83d2-48ab-b24a-1405b4e27fa6",
+    "email": "hudisapastos@misincol.org",
+    "fullName": "hudisa",
+    "passwordHash": "74974182454c0448b017adfad9b3cda0850a0156af55df53f7051313722662bd",
+    "role": "ROLE_LIDER",
+    "createdAt": "2026-11-30T13:04:17.589Z",
+    "updatedAt": "2026-11-30T13:06:59.998Z",
+    "createdBy": "coordinadorequipos@misincol.org",
+    "updatedBy": "coordinadorequipos@misincol.org",
+    "teamName": "Coordinación Nacional",
+    "territory": "Sede Central Bogotá",
+    "phone": ""
+  }
+]

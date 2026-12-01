@@ -32,7 +32,7 @@ export class NotificationStorageService {
 
   async onModuleInit(): Promise<void> {
     if (this.jsonDb) {
-      this.cache = await this.jsonDb.read<InAppNotification>('notifications', INITIAL_NOTIFICATIONS);
+      this.cache = await this.jsonDb.read<InAppNotification>('notifications', []);
       this.logger.log(`Cargadas ${this.cache.length} notificaciones desde almacenamiento.`);
     }
   }
@@ -62,7 +62,7 @@ export class NotificationStorageService {
   async markAllAsRead(filter?: { email?: string; teamId?: string }): Promise<number> {
     let count = 0;
     this.cache.forEach((n) => {
-      const matchEmail = !filter?.email || !n.targetUserEmail || n.targetUserEmail === filter.email;
+      const matchEmail = !filter?.email || !n.targetUserEmail || n.targetUserEmail.toLowerCase() === filter.email.toLowerCase();
       const matchTeam = !filter?.teamId || !n.teamId || n.teamId === filter.teamId;
       if (matchEmail && matchTeam && !n.isRead) {
         n.isRead = true;

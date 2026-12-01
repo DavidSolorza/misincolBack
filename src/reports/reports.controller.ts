@@ -4,9 +4,11 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -31,6 +33,13 @@ export class ReportsController {
   @Roles(UserRole.ROLE_NACIONAL)
   backupJson() {
     return this.reportsService.exportBackupJson();
+  }
+
+  @Post('backup/manual')
+  @Roles(UserRole.ROLE_NACIONAL)
+  triggerManualBackup(@Req() req: any) {
+    const requestedBy = req?.user?.email || 'Coordinador Nacional';
+    return this.reportsService.triggerManualBackup(requestedBy);
   }
 
   @Get('backup/excel')
@@ -61,6 +70,11 @@ export class ReportsController {
 
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateFieldReportDto): FieldReport {
+    return this.reportsService.update(id, dto);
+  }
+
+  @Patch(':id')
+  patch(@Param('id') id: string, @Body() dto: UpdateFieldReportDto): FieldReport {
     return this.reportsService.update(id, dto);
   }
 

@@ -30,3 +30,6 @@ Thumbs.db
 *.sw?
 
 *.tsbuildinfo
+
+# Local database/data backups
+backups/

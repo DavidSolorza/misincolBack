@@ -1,4 +1,4 @@
-import { IsArray, IsEmail, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsEmail, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class TeamMemberAccountDto {
@@ -109,4 +109,91 @@ export class AddTeamMemberDto {
   @IsString()
   @IsNotEmpty()
   roleInTeam: string;
+}
+
+export class UpdateTeamDto {
+  @IsString()
+  @IsOptional()
+  name?: string;
+
+  @IsString()
+  @IsOptional()
+  location?: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  population?: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  evangelicaCongregations?: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  evangelicalsCount?: number;
+
+  @IsString()
+  @IsOptional()
+  leader?: string;
+
+  @IsString()
+  @IsOptional()
+  leaderEmail?: string;
+
+  @IsString()
+  @IsOptional()
+  leaderPhone?: string;
+
+  @IsString()
+  @IsOptional()
+  accessPin?: string;
+
+  @IsString()
+  @IsOptional()
+  ethnicity?: string;
+
+  @IsString()
+  @IsOptional()
+  region?: string;
+
+  @IsString()
+  @IsOptional()
+  department?: string;
+
+  @IsString()
+  @IsOptional()
+  currentPhaseId?: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  totalBudget?: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  executedBudget?: number;
+
+  @IsString()
+  @IsOptional()
+  themeColor?: string;
+
+  @IsString()
+  @IsOptional()
+  healthStatus?: 'Optimo' | 'Atención' | 'Crítico';
+
+  @IsObject()
+  @IsOptional()
+  pillarBudgets?: Record<string, number>;
+
+  @IsArray()
+  @IsOptional()
+  members?: any[];
+
+  @IsArray()
+  @IsOptional()
+  membersWithAccounts?: any[];
 }

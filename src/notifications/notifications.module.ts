@@ -1,7 +1,8 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Global, Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ActivitiesModule } from '../activities/activities.module';
 import { AuthModule } from '../auth/auth.module';
+import { ObjectivesModule } from '../objectives/objectives.module';
 import { ReportsModule } from '../reports/reports.module';
 import { TeamsModule } from '../teams/teams.module';
 import { NotificationsController } from './notifications.controller';
@@ -10,13 +11,15 @@ import { NotificationStorageService } from './infrastructure/notification-storag
 import { NotificationDispatcherService } from './application/notification-dispatcher.service';
 import { MailTransportService } from './infrastructure/mail-transport.service';
 
+@Global()
 @Module({
   imports: [
     ScheduleModule.forRoot(),
-    AuthModule,
-    ActivitiesModule,
-    ReportsModule,
-    TeamsModule,
+    forwardRef(() => AuthModule),
+    forwardRef(() => ActivitiesModule),
+    forwardRef(() => ObjectivesModule),
+    forwardRef(() => ReportsModule),
+    forwardRef(() => TeamsModule),
   ],
   controllers: [NotificationsController],
   providers: [

@@ -65,6 +65,37 @@ describe('TeamsService (Unit & State Tests)', () => {
     }).toThrow(BadRequestException);
   });
 
+  it('debe recalcular proporcionalmente los pilares cuando se reduce totalBudget sin enviar pillarBudgets', () => {
+    // Misión Pastos inicia con totalBudget = 11,210,000 y entrenamiento = 11,210,000
+    const updated = service.update('team-pastos', {
+      totalBudget: 8000000,
+    });
+
+    expect(updated.totalBudget).toBe(8000000);
+    expect(updated.pillarBudgets?.entrenamiento).toBe(8000000);
+    const sum = Object.values(updated.pillarBudgets || {}).reduce((acc, v) => acc + v, 0);
+    expect(sum).toBeLessThanOrEqual(8000000);
+  });
+
+  it('debe recalcular proporcionalmente múltiples pilares al reducir totalBudget', () => {
+    service.update('team-pastos', {
+      totalBudget: 10000000,
+      pillarBudgets: {
+        investigacion: 2000000,
+        encarnacion: 3000000,
+        evangelizacion: 5000000,
+        entrenamiento: 0,
+        autocuidado: 0,
+      },
+    });
+
+    const reduced = service.update('team-pastos', { totalBudget: 5000000 });
+    expect(reduced.totalBudget).toBe(5000000);
+    expect(reduced.pillarBudgets?.investigacion).toBe(1000000);
+    expect(reduced.pillarBudgets?.encarnacion).toBe(1500000);
+    expect(reduced.pillarBudgets?.evangelizacion).toBe(2500000);
+  });
+
   it('debe restablecer la base de datos a las semillas oficiales limpias', async () => {
     service.create({
       name: 'Equipo Temporal',

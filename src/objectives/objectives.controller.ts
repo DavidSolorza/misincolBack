@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Param,
@@ -43,6 +44,15 @@ export class ObjectivesController {
 
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateObjectiveDto, @Req() req: any): Objective {
+    if (req.user?.role === 'ROLE_USUARIO') {
+      throw new ForbiddenException('Los usuarios de equipo no tienen permisos para modificar objetivos.');
+    }
+    const updater = req.user?.fullName || req.user?.email || 'Líder';
+    return this.objectivesService.update(id, dto, updater);
+  }
+
+  @Patch(':id')
+  patch(@Param('id') id: string, @Body() dto: UpdateObjectiveDto, @Req() req: any): Objective {
     if (req.user?.role === 'ROLE_USUARIO') {
       throw new ForbiddenException('Los usuarios de equipo no tienen permisos para modificar objetivos.');
     }

@@ -16,4 +16,9 @@ export class LoginDto {
   @IsString()
   @IsOptional()
   password?: string;
+
+  /** Opcional: equipo con el que el coordinador desea ingresar como líder (si lidera varios). */
+  @IsString()
+  @IsOptional()
+  teamId?: string;
 }

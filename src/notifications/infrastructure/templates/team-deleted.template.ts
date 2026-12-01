@@ -7,7 +7,7 @@ export interface TeamDeletedEmailDto {
 }
 
 export function buildTeamDeletedHtml(dto: TeamDeletedEmailDto): string {
-  const appUrl = process.env.APP_URL || 'http://localhost:5173';
+  const appUrl = process.env.APP_URL || 'https://misincol.vercel.app/';
 
   return `
     <!DOCTYPE html>
@@ -35,7 +35,7 @@ export function buildTeamDeletedHtml(dto: TeamDeletedEmailDto): string {
               </div>
               <div style="text-align: center; margin: 24px 0 10px 0;">
                 <a href="${appUrl}" style="background-color: #1c1917; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 12.5px; display: inline-block;">
-                  👉 Ir al Tablero de Supervisión
+                  👉 Ir al Tablero de Acompañamiento Ministerial
                 </a>
               </div>
             </td>

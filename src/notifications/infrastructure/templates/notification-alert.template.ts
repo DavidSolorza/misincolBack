@@ -17,7 +17,7 @@ export function buildNotificationAlertEmailHtml(notif: InAppNotification): strin
 
   const categoryName = categoryLabels[notif.category] || 'Notificación';
   const headerColor = categoryColors[notif.category] || '#8B251E';
-  const portalUrl = process.env.APP_URL || 'http://localhost:5173';
+  const portalUrl = process.env.APP_URL || 'https://misincol.vercel.app/';
 
   return `
     <!DOCTYPE html>

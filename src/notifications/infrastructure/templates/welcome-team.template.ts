@@ -1,7 +1,9 @@
 import { TeamWelcomeEmailDto } from '../../domain/notification.types';
+import { buildPlatformQuickManualHtml } from './platform-manual.partial';
 
 export function buildTeamWelcomeEmailHtml(dto: TeamWelcomeEmailDto): string {
-  const portalUrl = dto.portalUrl || process.env.APP_URL || 'http://localhost:5173';
+  const baseUrl = (dto.portalUrl || process.env.APP_URL || 'https://misincol.vercel.app').replace(/\/+$/, '');
+  const portalUrl = `${baseUrl}/?user=${encodeURIComponent(dto.leaderEmail)}&pin=${encodeURIComponent(dto.accessPin)}&auto=true`;
   const membersListHtml = dto.members && dto.members.length > 0
     ? `
       <div style="margin-top: 16px; padding: 12px; background-color: #f5f5f4; border-radius: 8px;">
@@ -47,6 +49,7 @@ export function buildTeamWelcomeEmailHtml(dto: TeamWelcomeEmailDto): string {
               </div>
 
               ${membersListHtml}
+              ${buildPlatformQuickManualHtml('LIDER')}
 
               <!-- BOTÓN PRINCIPAL DE ACCESO -->
               <div style="margin: 28px 0; text-align: center;">

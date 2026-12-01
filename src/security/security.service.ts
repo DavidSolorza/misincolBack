@@ -1,7 +1,9 @@
 import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
-import { UserRole } from '../common/enums/user-role.enum';
+import { UserRole, normalizeUserRole } from '../common/enums/user-role.enum';
 import { PermissionKey, SecurityMatrix, RoleConfigItem } from './entities/security-matrix.entity';
 import { JsonDbService } from '../common/db/json-db.service';
+import { NotificationDispatcherService } from '../notifications/application/notification-dispatcher.service';
+import { UsersService } from '../users/users.service';
 
 const DEFAULT_MATRIX: SecurityMatrix = {
   [UserRole.ROLE_USUARIO]: {
@@ -34,7 +36,11 @@ const DEFAULT_MATRIX: SecurityMatrix = {
 export class SecurityService implements OnModuleInit {
   private matrix: Record<string, any> = { ...DEFAULT_MATRIX };
 
-  constructor(@Optional() private readonly jsonDb?: JsonDbService) {}
+  constructor(
+    @Optional() private readonly jsonDb?: JsonDbService,
+    @Optional() private readonly notificationDispatcher?: NotificationDispatcherService,
+    @Optional() private readonly usersService?: UsersService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     if (this.jsonDb) {
@@ -51,7 +57,7 @@ export class SecurityService implements OnModuleInit {
     return [
       { role: UserRole.ROLE_USUARIO, displayName: 'Usuario equipo', description: 'Personal de campo con permisos restringidos de misión.' },
       { role: UserRole.ROLE_LIDER, displayName: 'Líder equipo', description: 'Pastor territorial responsable del PDM de la misión local.' },
-      { role: UserRole.ROLE_NACIONAL, displayName: 'Coordinador de equipos', description: 'Coordinación general con privilegios raíz y supervisión nacional.' },
+      { role: UserRole.ROLE_NACIONAL, displayName: 'Coordinador de equipos', description: 'Coordinación general con privilegios raíz y acompañamiento ministerial nacional.' },
       { role: UserRole.ROLE_DIRECTOR_GENERAL, displayName: 'Director general', description: 'Observador pasivo de auditoría y reportes institucionales.' },
     ];
   }
@@ -66,8 +72,52 @@ export class SecurityService implements OnModuleInit {
   }
 
   async syncUsers(users: any[]): Promise<{ savedCount: number }> {
-    if (this.jsonDb && Array.isArray(users)) {
-      await this.jsonDb.write('users', users);
+    if (this.jsonDb && Array.isArray(users) && users.length > 0) {
+      const prev = await this.jsonDb.read<any>('users', []);
+      const mergedByEmail = new Map<string, any>();
+      for (const existing of prev || []) {
+        const key = (existing.email || '').trim().toLowerCase() || existing.id;
+        if (key) mergedByEmail.set(key, existing);
+      }
+      const prevEmails = new Set((prev || []).map((u: any) => (u.email || '').trim().toLowerCase()).filter(Boolean));
+      const newlyAdded: any[] = [];
+
+      for (const u of users) {
+        const email = (u.email || '').trim().toLowerCase();
+        const key = email || u.id;
+        if (!key) continue;
+        const existing = mergedByEmail.get(key);
+        const mergedUser = {
+          ...(existing || {}),
+          ...u,
+          id: existing?.id || u.id,
+          email: email || existing?.email,
+          role: normalizeUserRole(u.role || existing?.role),
+          passwordHash: u.passwordHash || existing?.passwordHash,
+        };
+        mergedByEmail.set(key, mergedUser);
+        if (email && email.includes('@') && !prevEmails.has(email)) {
+          newlyAdded.push(mergedUser);
+        }
+      }
+
+      const finalUsers = Array.from(mergedByEmail.values());
+      if (JSON.stringify(finalUsers) !== JSON.stringify(prev || [])) {
+        await this.jsonDb.write('users', finalUsers);
+      }
+      this.usersService?.replaceUsersCache(finalUsers);
+      if (this.notificationDispatcher) {
+        for (const u of newlyAdded) {
+          this.notificationDispatcher.notifyUserCreated({
+            fullName: u.fullName || u.name || 'Usuario Misincol',
+            email: u.email,
+            password: u.password || u.accessPin || u.pin || 'misincol2026',
+            roleName: u.roleName || u.role || 'Integrante Ministerial',
+            teamName: u.teamName || u.teamId,
+          }).catch(() => {});
+        }
+      }
+      return { savedCount: finalUsers.length };
     }
     return { savedCount: users?.length || 0 };
   }

@@ -14,6 +14,7 @@ import { UserRole } from '../common/enums/user-role.enum';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UsersService } from './users.service';
 
@@ -30,8 +31,13 @@ export class UsersController {
   }
 
   @Get()
-  @Roles(UserRole.ROLE_NACIONAL)
-  findAll(@Query('role') role?: UserRole, @Query('teamId') teamId?: string) {
+  @Roles(UserRole.ROLE_NACIONAL, UserRole.ROLE_LIDER)
+  findAll(@Query('role') role?: UserRole, @Query('teamId') teamId?: string, @Req() req?: any) {
+    // El Líder solo ve los usuarios de su propio equipo (ignora cualquier teamId que envíe).
+    if (req?.user?.role === UserRole.ROLE_LIDER) {
+      if (!req.user.teamId) return [];
+      return this.usersService.findAll(role, req.user.teamId);
+    }
     return this.usersService.findAll(role, teamId);
   }
 
@@ -40,6 +46,13 @@ export class UsersController {
   updateRole(@Param('id') id: string, @Body() dto: UpdateUserRoleDto, @Req() req: any) {
     const updaterEmail = req.user?.email || 'ROLE_NACIONAL';
     return this.usersService.updateRole(id, dto.role, updaterEmail);
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.ROLE_NACIONAL)
+  update(@Param('id') id: string, @Body() dto: UpdateUserDto, @Req() req: any) {
+    const updaterEmail = req.user?.email || 'ROLE_NACIONAL';
+    return this.usersService.update(id, dto, updaterEmail);
   }
 
   @Get(':id')

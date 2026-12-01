@@ -1,4 +1,5 @@
 import { Team } from '../entities/team.entity';
+import { OFFICIAL_PILLAR_LABELS } from '../../common/validators/is-stage-consistent.validator';
 
 export interface NationalBudgetKPIs {
   totalNationalBudget: number;
@@ -13,13 +14,17 @@ export interface NationalBudgetKPIs {
 export interface TeamBudgetSummary {
   teamId: string;
   teamName: string;
+  initialBudget: number;
   totalBudget: number;
+  usedBudget: number;
   executedBudget: number;
+  availableBudget: number;
   remainingBudget: number;
   budgetPercentage: number;
   remainingPercentage: number;
   currentPhaseId?: string;
   pillarBudgets: Record<string, number>;
+  pillarLabels: Record<string, string>;
   totalActivities: number;
   completedActivities: number;
 }
@@ -58,8 +63,11 @@ export function buildTeamBudgetSummary(team: Team, activitiesCount = { total: 0,
   return {
     teamId: team.id,
     teamName: team.name,
+    initialBudget: total,
     totalBudget: total,
+    usedBudget: executed,
     executedBudget: executed,
+    availableBudget: remainingBudget,
     remainingBudget,
     budgetPercentage: percentage,
     remainingPercentage,
@@ -71,6 +79,7 @@ export function buildTeamBudgetSummary(team: Team, activitiesCount = { total: 0,
       entrenamiento: 0,
       autocuidado: 0,
     },
+    pillarLabels: OFFICIAL_PILLAR_LABELS,
     totalActivities: activitiesCount.total,
     completedActivities: activitiesCount.completed,
   };
